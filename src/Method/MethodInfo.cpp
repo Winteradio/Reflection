@@ -4,11 +4,11 @@ namespace Reflection
 {
 	bool MethodInfo::operator==(const MethodInfo& other) const
 	{
-		if (m_ownerType != other.m_ownerType)
+		if (!IsSame(m_ownerType, other.m_ownerType))
 		{
 			return false;
 		}
-		else if (m_methodType != other.m_methodType)
+		else if (!IsSame(m_methodType, other.m_methodType))
 		{
 			return false;
 		}

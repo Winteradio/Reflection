@@ -14,6 +14,7 @@
  * 			**Type-Erased Invoker (Thunk)**. This allows the method to be 
  * 			dynamically invoked at runtime via `MethodInfo::Invoke`, regardless 
  * 			of the specific function signature.
+ * 			The virtual `KeepMethod` function keeps the static member in optimized builds, as in `PROPERTY`.
  * @param	Method The name of the member function to register (without quotes).
  */
 #define METHOD( Method ) \
@@ -28,5 +29,9 @@
 		}; \
 		\
 		static inline const RegisterMethod##Method s_registerMethod##Method __STATIC_USED__; \
+		virtual const void* KeepMethod##Method() const \
+		{ \
+			return &s_registerMethod##Method; \
+		} \
 
 #endif // __REFLECTION_METHODMACRO_H__
