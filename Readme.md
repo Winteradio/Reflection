@@ -69,11 +69,11 @@ The default build produces a shared library and `build/Release/Demo.exe`. Add `-
 
 ## Limits
 
-- Include `<cassert>` before `Reflection.h` if no other header provides `assert`.
-- On MSVC the stored name has a leading space (`" Player::m_hp"`), so `GetProperty("Player::m_hp")` returns `nullptr`.
-- Each DLL has its own `TypeInfo` in a shared build. Type checks compare addresses and can fail across DLLs. A static build avoids this problem.
+- Look up members by their qualified name, such as `GetProperty("Player::m_hp")`.
+- Each DLL has its own `TypeInfo` object in a shared build. Compare types with `IsSame` or `==` on the objects, not by pointer.
+- Types in an anonymous namespace match only within the source file that defines them.
 - `METHOD` cannot register overloads. `PROPERTY` cannot register reference members.
-- Properties of template classes may be missing on GCC and Clang ([#25](https://github.com/Winteradio/Reflection/issues/25)).
+- Members of class templates are registered once an object of that instantiation is created in the code. This is tested on MSVC only ([#25](https://github.com/Winteradio/Reflection/issues/25)).
 
 ## Related
 

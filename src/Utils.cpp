@@ -1,5 +1,6 @@
 #include "Utils.h"
-#include <algorithm>
+#include <cctype>
+#include <functional>
 
 namespace Reflection
 {
@@ -12,41 +13,39 @@ namespace Reflection
 			
 			static const std::string first = "<";
 			static const std::string last = ">(void)";
-			static const std::string strClass = "class";
-			static const std::string strStruct = "struct";
+			static const std::string strClass = "class ";
+			static const std::string strStruct = "struct ";
 			
-			const size_t firstPos = rawClassName.find(first) + first.size();
-			const size_t lastPos = rawClassName.find(last);
+			const size_t firstPos = rawClassName.find(first);
+			const size_t lastPos = rawClassName.rfind(last);
 			
 			if (firstPos == std::string::npos || lastPos == std::string::npos)
 			{
 				return "";
 			}
 			
-			className = rawClassName.substr(firstPos, lastPos - firstPos);
+			className = rawClassName.substr(firstPos + first.size(), lastPos - firstPos - first.size());
 			
-			while (true)
+			for (const std::string& keyword : { strClass, strStruct })
 			{
-				const size_t classPos = className.find(strClass);
-				if (classPos == std::string::npos)
+				size_t pos = className.find(keyword);
+				while (pos != std::string::npos)
 				{
-					break;
+					// Keep names that only end with the keyword, like Subclass.
+					const bool isWhole = 0 == pos || (!std::isalnum(static_cast<unsigned char>(className[pos - 1])) && '_' != className[pos - 1]);
+					if (isWhole)
+					{
+						className.erase(pos, keyword.length());
+					}
+					else
+					{
+						pos += keyword.length();
+					}
+
+					pos = className.find(keyword, pos);
 				}
-				
-				className.erase(classPos, strClass.length());
 			}
-			
-			while (true)
-			{
-				const size_t structPos = className.find(strStruct);
-				if (structPos == std::string::npos)
-				{
-					break;
-				}
-				
-				className.erase(structPos, strStruct.length());
-			}
-			
+
 			return className;
 		}
 #else
@@ -57,18 +56,29 @@ namespace Reflection
 			static const std::string first = "[with T = ";
 			static const std::string last = "]";
 			
-			const size_t firstPos = rawClassName.find(first) + first.size();
-			const size_t lastPos = rawClassName.find(last);
+			const size_t firstPos = rawClassName.find(first);
+			const size_t lastPos = rawClassName.rfind(last);
 			
 			if (firstPos == std::string::npos || lastPos == std::string::npos)
 			{
 				return "";
 			}
 			
-			className = rawClassName.substr(firstPos, lastPos - firstPos);
+			className = rawClassName.substr(firstPos + first.size(), lastPos - firstPos - first.size());
 			
 			return className;
 		}
 #endif
+
+		size_t GetHash(const std::string& signature, const void* address)
+		{
+			// Anonymous namespace types in different files share a signature, so only their address is unique.
+			if (signature.find("anonymous") != std::string::npos)
+			{
+				return reinterpret_cast<size_t>(address);
+			}
+
+			return std::hash<std::string>()(signature);
+		}
 	}
 }

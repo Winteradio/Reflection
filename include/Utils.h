@@ -464,6 +464,7 @@ namespace Reflection
 		};
 		
 		const std::string GetName(const std::string& rawClassName);
+		size_t GetHash(const std::string& signature, const void* address);
 	};
 };
 #endif // __REFLECTION_UTILS_H__

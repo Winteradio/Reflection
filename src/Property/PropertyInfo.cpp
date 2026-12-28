@@ -4,11 +4,11 @@ namespace Reflection
 {
 	bool PropertyInfo::operator==(const PropertyInfo& other) const
 	{
-		if (m_ownerType != other.m_ownerType)
+		if (!IsSame(m_ownerType, other.m_ownerType))
 		{
 			return false;
 		}
-		else if (m_propertyType != other.m_propertyType)
+		else if (!IsSame(m_propertyType, other.m_propertyType))
 		{
 			return false;
 		}

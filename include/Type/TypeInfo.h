@@ -107,7 +107,7 @@ namespace Reflection
 			explicit TypeInfo(const Initializer<T>& initializer)
 				: m_properties()
 				, m_methods()
-				, m_typeHash(reinterpret_cast<size_t>(this))
+				, m_typeHash(Utils::GetHash(__CLASSNAME__, this))
 				, m_typeName(initializer.typeName)
 				, m_superType(initializer.superType)
 				, m_pureType(this)
