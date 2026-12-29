@@ -1,6 +1,8 @@
 #ifndef __REFLECTION_CONTAINERPROPERTYINFO_H__
 #define __REFLECTION_CONTAINERPROPERTYINFO_H__
 
+#include <cstdint>
+
 #include "Property/PropertyInfo.h"
 
 namespace Reflection
