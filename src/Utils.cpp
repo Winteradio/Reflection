@@ -53,7 +53,11 @@ namespace Reflection
 		{
 			std::string className;
 			
+#if defined(__clang__)
+			static const std::string first = "[T = ";
+#else
 			static const std::string first = "[with T = ";
+#endif
 			static const std::string last = "]";
 			
 			const size_t firstPos = rawClassName.find(first);
