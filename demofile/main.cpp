@@ -1,5 +1,6 @@
+#include <gtest/gtest.h>
+
 #include <Log/include/Log.h>
-#include <Log/include/LogPlatform.h>
 #include <Container/include/HashMap.h>
 #include <Container/include/HashSet.h>
 #include <Container/include/DynamicArray.h>
@@ -9,16 +10,16 @@
 
 #include <vector>
 
-static bool s_failed = false;
-
-static void Check(const bool condition, const char* message)
+class LogEnvironment : public ::testing::Environment
 {
-	if (!condition)
-	{
-		LOGERROR() << "[Failed] " << message;
-		s_failed = true;
-	}
-}
+	public :
+		void SetUp() override
+		{
+			Log::Init(1024, Log::Enum::eMode_Print, Log::Enum::eLevel_Time | Log::Enum::eLevel_Type);
+		}
+};
+
+static ::testing::Environment* const s_logEnvironment = ::testing::AddGlobalTestEnvironment(new LogEnvironment);
 
 class IObject
 {
@@ -132,402 +133,303 @@ public:
 	ObjectA* m_MyObject;
 };
 
-namespace Test
+static void Print(const Reflection::PropertyInfo* propertyInfo)
 {
-	void Print(const Reflection::PropertyInfo* propertyInfo)
+	if (propertyInfo == nullptr)
 	{
-		if (propertyInfo == nullptr)
-		{
-			LOGERROR() << "The property info is invalid";
-			return;
-		}
-
-		if (propertyInfo->GetPropertyType() != propertyInfo->GetPropertyType()->GetPureType())
-		{
-			LOGINFO() << "  Property "
-				<< " Type : " << propertyInfo->GetPropertyType()->GetTypeName()
-				<< " / Pure Type : " << propertyInfo->GetPropertyType()->GetPureType()->GetTypeName()
-				<< " / Name : " << propertyInfo->GetPropertyName();
-		}
-		else
-		{
-			LOGINFO() << "  Property "
-				<< " Type : " << propertyInfo->GetPropertyType()->GetTypeName()
-				<< " / Name : " << propertyInfo->GetPropertyName();
-		}
-
-		auto arrayInfo = Reflection::Cast<const Reflection::ArrayPropertyInfo*>(propertyInfo);
-		if (nullptr != arrayInfo)
-		{
-			LOGINFO() << "   Value "
-				<< " Type : " << arrayInfo->GetValueType()->GetTypeName();
-		}
-
-		auto setInfo = Reflection::Cast<const Reflection::SetPropertyInfo*>(propertyInfo);
-		if (nullptr != setInfo)
-		{
-			LOGINFO() << "   Value "
-				<< " Type : " << setInfo->GetValueType()->GetTypeName()
-				<< " / Key Type : " << setInfo->GetKeyType()->GetTypeName();
-		}
-
-		auto mapInfo = Reflection::Cast<const Reflection::MapPropertyInfo*>(propertyInfo);
-		if (nullptr != mapInfo)
-		{
-			LOGINFO() << "   Value "
-				<< " Type : " << mapInfo->GetValueType()->GetTypeName()
-				<< " / Key Type : " << mapInfo->GetKeyType()->GetTypeName()
-				<< " / Mapped Type : " << mapInfo->GetMappedType()->GetTypeName();
-		}
+		LOGERROR() << "The property info is invalid";
+		return;
 	}
 
-	void Print(const Reflection::MethodInfo* methodInfo)
+	if (propertyInfo->GetPropertyType() != propertyInfo->GetPropertyType()->GetPureType())
 	{
-		if (methodInfo == nullptr)
-		{
-			LOGERROR() << "The method info is invalid";
-			return;
-		}
-
-		LOGINFO() << "  Method "
-					<< " Type : " << methodInfo->GetMethodType()->GetTypeName()
-					<< " / Name : " << methodInfo->GetMethodName();
+		LOGINFO() << "  Property "
+			<< " Type : " << propertyInfo->GetPropertyType()->GetTypeName()
+			<< " / Pure Type : " << propertyInfo->GetPropertyType()->GetPureType()->GetTypeName()
+			<< " / Name : " << propertyInfo->GetPropertyName();
+	}
+	else
+	{
+		LOGINFO() << "  Property "
+			<< " Type : " << propertyInfo->GetPropertyType()->GetTypeName()
+			<< " / Name : " << propertyInfo->GetPropertyName();
 	}
 
-	void Print(const Reflection::TypeInfo* typeInfo)
+	auto arrayInfo = Reflection::Cast<const Reflection::ArrayPropertyInfo*>(propertyInfo);
+	if (nullptr != arrayInfo)
 	{
-		if (typeInfo == nullptr)
-		{
-			LOGERROR() << "The typeinfo is invalid";
-			return;
-		}
-
-		if (typeInfo->GetSuperType() == nullptr)
-		{
-			LOGINFO() << "Type : " << typeInfo->GetTypeName()
-						<< " / Super : none";
-		}
-		else
-		{
-			LOGINFO() << "Type : " << typeInfo->GetTypeName()
-						<< " / Super : " << typeInfo->GetSuperType()->GetTypeName();
-		}
-
-		for (const auto& propertyPair : typeInfo->GetProperties())
-		{
-			Print(propertyPair.second);
-		}
-
-		for (const auto& methodPair : typeInfo->GetMethods())
-		{
-			Print(methodPair.second);
-		}
+		LOGINFO() << "   Value "
+			<< " Type : " << arrayInfo->GetValueType()->GetTypeName();
 	}
 
-	void ChangeInstanceProperty()
+	auto setInfo = Reflection::Cast<const Reflection::SetPropertyInfo*>(propertyInfo);
+	if (nullptr != setInfo)
 	{
-		IObject instance;
-
-		const Reflection::PropertyInfo* propertyInfo = IObject::GetStaticTypeInfo()->GetProperty("IObject::m_Value");
-		Check(nullptr != propertyInfo, "Find IObject::m_Value");
-		if (propertyInfo != nullptr)
-		{
-			int* value = propertyInfo->Get<int>(instance);
-			Check(nullptr != value && -1 == *value, "Get the default value");
-			if (value != nullptr)
-			{
-				LOGINFO() << "IObject Value : " << *value;
-			}
-
-			propertyInfo->Set(instance, 2);
-			Check(2 == instance.m_Value, "Set the value");
-
-			LOGINFO() << "IObject Changed Value : " << instance.m_Value;
-		}
+		LOGINFO() << "   Value "
+			<< " Type : " << setInfo->GetValueType()->GetTypeName()
+			<< " / Key Type : " << setInfo->GetKeyType()->GetTypeName();
 	}
 
-	void ChangeConstantInstanceProperty()
+	auto mapInfo = Reflection::Cast<const Reflection::MapPropertyInfo*>(propertyInfo);
+	if (nullptr != mapInfo)
 	{
-		const IObject constInstance;
-
-		const Reflection::PropertyInfo* propertyInfo = IObject::GetStaticTypeInfo()->GetProperty("IObject::m_Value");
-		Check(nullptr != propertyInfo, "Find IObject::m_Value");
-		if (propertyInfo != nullptr)
-		{
-			const int* value = propertyInfo->Get<int>(constInstance);
-			Check(nullptr != value && -1 == *value, "Get the value from the const instance");
-			if (value != nullptr)
-			{
-				LOGINFO() << "const IObject Value : " << *value;
-			}
-		}
-	}
-
-	void ChangePointerProperty()
-	{
-		ObjectHolder holder;
-
-		const Reflection::PropertyInfo* propertyInfo = ObjectHolder::GetStaticTypeInfo()->GetProperty("ObjectHolder::m_MyObject");
-		Check(nullptr != propertyInfo, "Find ObjectHolder::m_MyObject");
-		if (propertyInfo != nullptr)
-		{
-			LOGINFO() << "ObjectHolder change value(nullptr) to the Object B*";
-			ObjectB objectB;
-			propertyInfo->Set(holder, &objectB);
-			Check(&objectB == holder.m_MyObject, "Set the ObjectB pointer");
-			if (nullptr == holder.m_MyObject)
-			{
-				return;
-			}
-			holder.m_MyObject->Hello(456);
-
-			LOGINFO() << "ObjectHolder change value(ObjectB*) to the Object A*";
-			ObjectA objectA;
-			propertyInfo->Set(holder, &objectA);
-			Check(&objectA == holder.m_MyObject, "Set the ObjectA pointer");
-			if (nullptr == holder.m_MyObject)
-			{
-				return;
-			}
-			holder.m_MyObject->Hello(234);
-
-			LOGINFO() << "ObjectHolder get value(ObjectA*) as the IObject*";
-			ObjectA* pointerA = propertyInfo->Get<ObjectA*>(holder);
-			Check(&objectA == pointerA, "Get the ObjectA pointer");
-			if (pointerA != nullptr)
-			{
-				pointerA->Hello(123);
-			}
-		}
-	}
-
-	void GetPropertyVirtualFunction()
-	{
-		ObjectB objectB;
-		ObjectHolder holder;
-		holder.m_MyObject = &objectB;
-
-		const Reflection::PropertyInfo* propertyInfo = ObjectHolder::GetStaticTypeInfo()->GetProperty("ObjectHolder::m_MyObject");
-		Check(nullptr != propertyInfo, "Find ObjectHolder::m_MyObject");
-		if (propertyInfo != nullptr)
-		{
-			ObjectA* parentType = propertyInfo->Get<ObjectA*>(holder);
-			Check(&objectB == parentType, "Get the pointer as the declared type");
-			if (parentType != nullptr)
-			{
-				LOGINFO() << "ObjectHolder Get ObjectA Value : " << parentType->m_Value;
-				parentType->Hello(123);
-			}
-
-			// Get checks the declared type (ObjectA*), so asking for a child type returns nullptr.
-			ObjectB* childType = propertyInfo->Get<ObjectB*>(holder);
-			Check(nullptr == childType, "Refuse the pointer as a child type");
-			if (childType != nullptr)
-			{
-				LOGINFO() << "ObjectHolder Get ObjectB Value : " << childType->m_Value;
-				childType->Hello(123);
-			}
-		}
-	}
-
-	void Print()
-	{
-		LOGINFO() << "[ Print Type Info ]";
-
-		for (const auto& typePair : Reflection::TypeManager::GetHandle().GetTypeMap())
-		{
-			Print(typePair.second);
-		}
-
-		LOGINFO() << " ";
-	}
-
-	void Property()
-	{
-		LOGINFO() << "[ Test Property ]";
-		
-		ChangeInstanceProperty();
-		ChangeConstantInstanceProperty();
-		ChangePointerProperty();
-		GetPropertyVirtualFunction();
-
-		LOGINFO() << " ";
-	}
-
-	void Cast()
-	{
-		LOGINFO() << "[ Test Type Casting ]";
-
-		IObject* objectA = new ObjectA;
-		IObject* objectB = new ObjectB;
-
-		ObjectB* wrongB = Reflection::Cast<ObjectB*>(objectA);
-		Check(nullptr == wrongB, "Refuse to cast ObjectA to ObjectB");
-		if (nullptr == wrongB)
-		{
-			LOGINFO() << "Failed to cast the ObjectA(ObjectA) to ObjectB";
-		}
-
-		ObjectB* castB = Reflection::Cast<ObjectB*>(objectB);
-		Check(nullptr != castB && 2 == castB->m_Value, "Cast IObject to ObjectB");
-		if (nullptr != castB)
-		{
-			LOGINFO() << "Succeed to cast the IObject(ObjectB) to the ObjectB : " << castB->m_Value;
-		}
-
-		ObjectA* castA = Reflection::Cast<ObjectA*>(objectB);
-		Check(nullptr != castA && 1 == castA->m_Value, "Cast IObject to ObjectA");
-		if (nullptr != castA)
-		{
-			LOGINFO() << "Succeed to cast the ObjectB(ObjectB) to the ObjectA : " << castA->m_Value;
-		}
-
-		/**
-		 * Compile Error
-		int value = 100;
-		IObject* castInt = Reflection::Cast<IObject*>(&value);
-		if (nullptr == castInt)
-		{
-			LOGINFO() << "Failed to cast the int(100) to IObject*";
-		}
-		*/
-
-		LOGINFO() << " ";
-	}
-
-	void Invoke()
-	{
-		LOGINFO() << "[ Test Method Invoke ]";
-
-		ObjectB value;
-
-		const Reflection::TypeInfo* typeInfo = value.GetTypeInfo();
-		Check(nullptr != typeInfo, "Find the ObjectB type");
-		if (nullptr == typeInfo)
-		{
-			return;
-		}
-
-		const Reflection::MethodInfo* hello = typeInfo->GetMethod("ObjectB::Hello");
-		const Reflection::MethodInfo* constHello = typeInfo->GetMethod("ObjectB::ConstHello");
-		const Reflection::MethodInfo* staticHello = typeInfo->GetMethod("ObjectB::StaticHello");
-
-		const int callCount = ObjectB::s_callCount;
-
-		if (nullptr != hello)
-		{
-			hello->Invoke<void>(value, 10);
-		}
-
-		if (nullptr != constHello)
-		{
-			constHello->Invoke<void>(value, 10, 0.5f);
-		}
-
-		if (nullptr != staticHello)
-		{
-			staticHello->Invoke<void>(value, 0.5f);
-		}
-
-		Check(callCount + 3 == ObjectB::s_callCount, "Invoke the three methods");
-
-		LOGINFO() << " ";
-	}
-};
-
-void Container()
-{
-	IObject test;
-	test.m_dArray = { 1,2,3,4,5,6,7,7,8 };
-	test.m_vector = { 1,2,3,4,5,6,7,7,8 };
-
-	{
-		const auto* typeInfo = Reflection::TypeInfo::Get<IObject>();
-		Check(nullptr != typeInfo, "Find the IObject type");
-		if (nullptr == typeInfo)
-		{
-			return;
-		}
-
-		const auto* propertyInfo = typeInfo->GetProperty("IObject::m_dArray");
-		Check(nullptr != propertyInfo, "Find the array property");
-		if (nullptr == propertyInfo)
-		{
-			return;
-		}
-
-		const auto* arrayPropertyInfo = Reflection::Cast<const Reflection::ArrayPropertyInfo*>(propertyInfo);
-		Check(nullptr != arrayPropertyInfo, "Cast to the array property");
-		if (nullptr == arrayPropertyInfo)
-		{
-			return;
-		}
-
-		auto beginItr = arrayPropertyInfo->begin(&test.m_dArray);
-		auto endItr = arrayPropertyInfo->end(&test.m_dArray);
-		size_t index = 0;
-		for (auto itr = beginItr; itr != endItr; itr++)
-		{
-			const int value = *static_cast<const int*>(itr.get());
-			Check(index < test.m_dArray.Size() && test.m_dArray[index] == value, "Read the element of m_dArray");
-			LOGINFO() << value;
-			index++;
-		}
-		Check(test.m_dArray.Size() == index, "Visit every element of m_dArray");
-	}
-
-	{
-		const auto* typeInfo = Reflection::TypeInfo::Get<IObject>();
-		Check(nullptr != typeInfo, "Find the IObject type");
-		if (nullptr == typeInfo)
-		{
-			return;
-		}
-
-		const auto* propertyInfo = typeInfo->GetProperty("IObject::m_vector");
-		Check(nullptr != propertyInfo, "Find the array property");
-		if (nullptr == propertyInfo)
-		{
-			return;
-		}
-
-		const auto* arrayPropertyInfo = Reflection::Cast<const Reflection::ArrayPropertyInfo*>(propertyInfo);
-		Check(nullptr != arrayPropertyInfo, "Cast to the array property");
-		if (nullptr == arrayPropertyInfo)
-		{
-			return;
-		}
-
-		auto beginItr = arrayPropertyInfo->begin(&test.m_vector);
-		auto endItr = arrayPropertyInfo->end(&test.m_vector);
-		size_t index = 0;
-		for (auto itr = beginItr; itr != endItr; itr++)
-		{
-			const int value = *static_cast<const int*>(itr.get());
-			Check(index < test.m_vector.size() && test.m_vector[index] == value, "Read the element of m_vector");
-			LOGINFO() << value;
-			index++;
-		}
-		Check(test.m_vector.size() == index, "Visit every element of m_vector");
+		LOGINFO() << "   Value "
+			<< " Type : " << mapInfo->GetValueType()->GetTypeName()
+			<< " / Key Type : " << mapInfo->GetKeyType()->GetTypeName()
+			<< " / Mapped Type : " << mapInfo->GetMappedType()->GetTypeName();
 	}
 }
 
-int MAIN()
+static void Print(const Reflection::MethodInfo* methodInfo)
 {
-	Log::Init(1024, Log::Enum::eMode_Print, Log::Enum::eLevel_Time | Log::Enum::eLevel_Type);
-	LOGINFO() << "|| Reflection Test ||";
-	LOGINFO() << " ";
+	if (methodInfo == nullptr)
+	{
+		LOGERROR() << "The method info is invalid";
+		return;
+	}
 
-	Test::Print();
-	Test::Cast();
-	Test::Property();
-	Test::Invoke();
+	LOGINFO() << "  Method "
+				<< " Type : " << methodInfo->GetMethodType()->GetTypeName()
+				<< " / Name : " << methodInfo->GetMethodName();
+}
 
-	Container();
+static void Print(const Reflection::TypeInfo* typeInfo)
+{
+	if (typeInfo == nullptr)
+	{
+		LOGERROR() << "The typeinfo is invalid";
+		return;
+	}
 
-	LOGINFO() << (s_failed ? "Reflection Test failed" : "Reflection Test passed");
+	if (typeInfo->GetSuperType() == nullptr)
+	{
+		LOGINFO() << "Type : " << typeInfo->GetTypeName()
+					<< " / Super : none";
+	}
+	else
+	{
+		LOGINFO() << "Type : " << typeInfo->GetTypeName()
+					<< " / Super : " << typeInfo->GetSuperType()->GetTypeName();
+	}
 
-	system("pause");
+	for (const auto& propertyPair : typeInfo->GetProperties())
+	{
+		Print(propertyPair.second);
+	}
 
-	return s_failed ? 1 : 0;
+	for (const auto& methodPair : typeInfo->GetMethods())
+	{
+		Print(methodPair.second);
+	}
+}
+
+TEST(TypeInfo, Registration)
+{
+	for (const auto& typePair : Reflection::TypeManager::GetHandle().GetTypeMap())
+	{
+		Print(typePair.second);
+	}
+
+	for (const Reflection::TypeInfo* typeInfo : { IObject::GetStaticTypeInfo(), ObjectA::GetStaticTypeInfo(), ObjectB::GetStaticTypeInfo(), ObjectHolder::GetStaticTypeInfo() })
+	{
+		const auto& typeMap = Reflection::TypeManager::GetHandle().GetTypeMap();
+		const auto itr = typeMap.find(typeInfo->GetTypeHash());
+		ASSERT_NE(itr, typeMap.end()) << typeInfo->GetTypeName();
+		EXPECT_EQ(itr->second, typeInfo);
+	}
+
+	EXPECT_EQ(IObject::GetStaticTypeInfo()->GetSuperType(), nullptr);
+	EXPECT_EQ(ObjectA::GetStaticTypeInfo()->GetSuperType(), IObject::GetStaticTypeInfo());
+	EXPECT_EQ(ObjectB::GetStaticTypeInfo()->GetSuperType(), ObjectA::GetStaticTypeInfo());
+
+	for (const char* name : { "IObject::m_Value", "IObject::m_dArray", "IObject::m_sArray", "IObject::m_set", "IObject::m_map", "IObject::m_vector" })
+	{
+		EXPECT_NE(IObject::GetStaticTypeInfo()->GetProperty(name), nullptr) << name;
+	}
+
+	// The properties of the parents are registered in the child too
+	for (const char* name : { "IObject::m_Value", "ObjectA::m_Value", "ObjectA::m_Other", "ObjectB::m_Value" })
+	{
+		EXPECT_NE(ObjectB::GetStaticTypeInfo()->GetProperty(name), nullptr) << name;
+	}
+
+	for (const char* name : { "ObjectB::Hello", "ObjectB::ConstHello", "ObjectB::StaticHello" })
+	{
+		EXPECT_NE(ObjectB::GetStaticTypeInfo()->GetMethod(name), nullptr) << name;
+	}
+
+	EXPECT_NE(ObjectHolder::GetStaticTypeInfo()->GetProperty("ObjectHolder::m_MyObject"), nullptr);
+}
+
+TEST(TypeInfo, Cast)
+{
+	ObjectA instanceA;
+	ObjectB instanceB;
+	IObject* objectA = &instanceA;
+	IObject* objectB = &instanceB;
+
+	EXPECT_EQ(Reflection::Cast<ObjectB*>(objectA), nullptr);
+
+	ObjectB* castB = Reflection::Cast<ObjectB*>(objectB);
+	ASSERT_NE(castB, nullptr);
+	EXPECT_EQ(castB->m_Value, 2);
+
+	ObjectA* castA = Reflection::Cast<ObjectA*>(objectB);
+	ASSERT_NE(castA, nullptr);
+	EXPECT_EQ(castA->m_Value, 1);
+
+	/**
+	 * Compile Error
+	int value = 100;
+	IObject* castInt = Reflection::Cast<IObject*>(&value);
+	*/
+}
+
+TEST(Property, ChangeInstance)
+{
+	IObject instance;
+
+	const Reflection::PropertyInfo* propertyInfo = IObject::GetStaticTypeInfo()->GetProperty("IObject::m_Value");
+	ASSERT_NE(propertyInfo, nullptr);
+
+	const int* value = propertyInfo->Get<int>(instance);
+	ASSERT_NE(value, nullptr);
+	EXPECT_EQ(*value, -1);
+
+	propertyInfo->Set(instance, 2);
+	EXPECT_EQ(instance.m_Value, 2);
+}
+
+TEST(Property, GetFromConstInstance)
+{
+	const IObject constInstance;
+
+	const Reflection::PropertyInfo* propertyInfo = IObject::GetStaticTypeInfo()->GetProperty("IObject::m_Value");
+	ASSERT_NE(propertyInfo, nullptr);
+
+	const int* value = propertyInfo->Get<int>(constInstance);
+	ASSERT_NE(value, nullptr);
+	EXPECT_EQ(*value, -1);
+}
+
+TEST(Property, ChangePointer)
+{
+	ObjectHolder holder;
+
+	const Reflection::PropertyInfo* propertyInfo = ObjectHolder::GetStaticTypeInfo()->GetProperty("ObjectHolder::m_MyObject");
+	ASSERT_NE(propertyInfo, nullptr);
+
+	ObjectB objectB;
+	const int callCount = ObjectB::s_callCount;
+	propertyInfo->Set(holder, &objectB);
+	ASSERT_EQ(holder.m_MyObject, &objectB);
+	holder.m_MyObject->Hello(456);
+	EXPECT_EQ(ObjectB::s_callCount, callCount + 1);
+
+	ObjectA objectA;
+	propertyInfo->Set(holder, &objectA);
+	ASSERT_EQ(holder.m_MyObject, &objectA);
+	holder.m_MyObject->Hello(234);
+	EXPECT_EQ(ObjectB::s_callCount, callCount + 1);
+
+	EXPECT_EQ(propertyInfo->Get<ObjectA*>(holder), &objectA);
+}
+
+TEST(Property, GetPointerAsDeclaredType)
+{
+	ObjectB objectB;
+	ObjectHolder holder;
+	holder.m_MyObject = &objectB;
+
+	const Reflection::PropertyInfo* propertyInfo = ObjectHolder::GetStaticTypeInfo()->GetProperty("ObjectHolder::m_MyObject");
+	ASSERT_NE(propertyInfo, nullptr);
+
+	ObjectA* parentType = propertyInfo->Get<ObjectA*>(holder);
+	ASSERT_EQ(parentType, &objectB);
+	EXPECT_EQ(parentType->m_Value, 1);
+
+	const int callCount = ObjectB::s_callCount;
+	parentType->Hello(123);
+	EXPECT_EQ(ObjectB::s_callCount, callCount + 1);
+
+	// Get checks the declared type (ObjectA*), so asking for a child type returns nullptr.
+	EXPECT_EQ(propertyInfo->Get<ObjectB*>(holder), nullptr);
+}
+
+TEST(Method, Invoke)
+{
+	ObjectB value;
+
+	const Reflection::TypeInfo* typeInfo = value.GetTypeInfo();
+	ASSERT_NE(typeInfo, nullptr);
+
+	const Reflection::MethodInfo* hello = typeInfo->GetMethod("ObjectB::Hello");
+	const Reflection::MethodInfo* constHello = typeInfo->GetMethod("ObjectB::ConstHello");
+	const Reflection::MethodInfo* staticHello = typeInfo->GetMethod("ObjectB::StaticHello");
+	ASSERT_NE(hello, nullptr);
+	ASSERT_NE(constHello, nullptr);
+	ASSERT_NE(staticHello, nullptr);
+
+	const int callCount = ObjectB::s_callCount;
+
+	hello->Invoke<void>(value, 10);
+	EXPECT_EQ(ObjectB::s_callCount, callCount + 1);
+
+	constHello->Invoke<void>(value, 10, 0.5f);
+	EXPECT_EQ(ObjectB::s_callCount, callCount + 2);
+
+	staticHello->Invoke<void>(value, 0.5f);
+	EXPECT_EQ(ObjectB::s_callCount, callCount + 3);
+}
+
+TEST(ArrayProperty, DynamicArray)
+{
+	IObject test;
+	test.m_dArray = { 1,2,3,4,5,6,7,7,8 };
+
+	const Reflection::TypeInfo* typeInfo = Reflection::TypeInfo::Get<IObject>();
+	ASSERT_NE(typeInfo, nullptr);
+
+	const Reflection::PropertyInfo* propertyInfo = typeInfo->GetProperty("IObject::m_dArray");
+	ASSERT_NE(propertyInfo, nullptr);
+
+	const auto* arrayPropertyInfo = Reflection::Cast<const Reflection::ArrayPropertyInfo*>(propertyInfo);
+	ASSERT_NE(arrayPropertyInfo, nullptr);
+
+	auto beginItr = arrayPropertyInfo->begin(&test.m_dArray);
+	auto endItr = arrayPropertyInfo->end(&test.m_dArray);
+	size_t index = 0;
+	for (auto itr = beginItr; itr != endItr; itr++)
+	{
+		ASSERT_LT(index, test.m_dArray.Size());
+		EXPECT_EQ(*static_cast<const int*>(itr.get()), test.m_dArray[index]) << "Index : " << index;
+		index++;
+	}
+	EXPECT_EQ(index, test.m_dArray.Size());
+}
+
+TEST(ArrayProperty, Vector)
+{
+	IObject test;
+	test.m_vector = { 1,2,3,4,5,6,7,7,8 };
+
+	const Reflection::TypeInfo* typeInfo = Reflection::TypeInfo::Get<IObject>();
+	ASSERT_NE(typeInfo, nullptr);
+
+	const Reflection::PropertyInfo* propertyInfo = typeInfo->GetProperty("IObject::m_vector");
+	ASSERT_NE(propertyInfo, nullptr);
+
+	const auto* arrayPropertyInfo = Reflection::Cast<const Reflection::ArrayPropertyInfo*>(propertyInfo);
+	ASSERT_NE(arrayPropertyInfo, nullptr);
+
+	auto beginItr = arrayPropertyInfo->begin(&test.m_vector);
+	auto endItr = arrayPropertyInfo->end(&test.m_vector);
+	size_t index = 0;
+	for (auto itr = beginItr; itr != endItr; itr++)
+	{
+		ASSERT_LT(index, test.m_vector.size());
+		EXPECT_EQ(*static_cast<const int*>(itr.get()), test.m_vector[index]) << "Index : " << index;
+		index++;
+	}
+	EXPECT_EQ(index, test.m_vector.size());
 }
